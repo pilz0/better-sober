@@ -1,0 +1,482 @@
+[
+  {
+    "pack": "Attention",
+    "text": "Notice one sound before you make your next choice."
+  },
+  {
+    "pack": "Attention",
+    "text": "Notice one sound while the kettle warms."
+  },
+  {
+    "pack": "Attention",
+    "text": "Notice one sound as the day begins."
+  },
+  {
+    "pack": "Attention",
+    "text": "Notice one sound when an urge interrupts."
+  },
+  {
+    "pack": "Attention",
+    "text": "Feel your feet on the ground before you make your next choice."
+  },
+  {
+    "pack": "Attention",
+    "text": "Feel your feet on the ground while the kettle warms."
+  },
+  {
+    "pack": "Attention",
+    "text": "Feel your feet on the ground as the day begins."
+  },
+  {
+    "pack": "Attention",
+    "text": "Feel your feet on the ground when an urge interrupts."
+  },
+  {
+    "pack": "Attention",
+    "text": "Look up at the sky before you make your next choice."
+  },
+  {
+    "pack": "Attention",
+    "text": "Look up at the sky while the kettle warms."
+  },
+  {
+    "pack": "Attention",
+    "text": "Look up at the sky as the day begins."
+  },
+  {
+    "pack": "Attention",
+    "text": "Look up at the sky when an urge interrupts."
+  },
+  {
+    "pack": "Attention",
+    "text": "Name one feeling before you make your next choice."
+  },
+  {
+    "pack": "Attention",
+    "text": "Name one feeling while the kettle warms."
+  },
+  {
+    "pack": "Attention",
+    "text": "Name one feeling as the day begins."
+  },
+  {
+    "pack": "Attention",
+    "text": "Name one feeling when an urge interrupts."
+  },
+  {
+    "pack": "Attention",
+    "text": "Listen for the quietest sound before you make your next choice."
+  },
+  {
+    "pack": "Attention",
+    "text": "Listen for the quietest sound while the kettle warms."
+  },
+  {
+    "pack": "Attention",
+    "text": "Listen for the quietest sound as the day begins."
+  },
+  {
+    "pack": "Attention",
+    "text": "Listen for the quietest sound when an urge interrupts."
+  },
+  {
+    "pack": "Attention",
+    "text": "Hold something familiar before you make your next choice."
+  },
+  {
+    "pack": "Attention",
+    "text": "Hold something familiar while the kettle warms."
+  },
+  {
+    "pack": "Attention",
+    "text": "Hold something familiar as the day begins."
+  },
+  {
+    "pack": "Attention",
+    "text": "Hold something familiar when an urge interrupts."
+  },
+  {
+    "pack": "Attention",
+    "text": "Find one color nearby before you make your next choice."
+  },
+  {
+    "pack": "Attention",
+    "text": "Find one color nearby while the kettle warms."
+  },
+  {
+    "pack": "Attention",
+    "text": "Find one color nearby as the day begins."
+  },
+  {
+    "pack": "Attention",
+    "text": "Find one color nearby when an urge interrupts."
+  },
+  {
+    "pack": "Attention",
+    "text": "Let your shoulders settle before you make your next choice."
+  },
+  {
+    "pack": "Attention",
+    "text": "Let your shoulders settle while the kettle warms."
+  },
+  {
+    "pack": "Attention",
+    "text": "Let your shoulders settle as the day begins."
+  },
+  {
+    "pack": "Attention",
+    "text": "Let your shoulders settle when an urge interrupts."
+  },
+  {
+    "pack": "Attention",
+    "text": "Trace the edge of a leaf before you make your next choice."
+  },
+  {
+    "pack": "Attention",
+    "text": "Trace the edge of a leaf while the kettle warms."
+  },
+  {
+    "pack": "Attention",
+    "text": "Trace the edge of a leaf as the day begins."
+  },
+  {
+    "pack": "Attention",
+    "text": "Trace the edge of a leaf when an urge interrupts."
+  },
+  {
+    "pack": "Attention",
+    "text": "Notice the next breath before you make your next choice."
+  },
+  {
+    "pack": "Attention",
+    "text": "Notice the next breath while the kettle warms."
+  },
+  {
+    "pack": "Attention",
+    "text": "Notice the next breath as the day begins."
+  },
+  {
+    "pack": "Attention",
+    "text": "Notice the next breath when an urge interrupts."
+  },
+  {
+    "pack": "Connection",
+    "text": "Check in with someone kind when the day feels long."
+  },
+  {
+    "pack": "Connection",
+    "text": "Check in with someone kind before a difficult moment."
+  },
+  {
+    "pack": "Connection",
+    "text": "Check in with someone kind in a moment of quiet."
+  },
+  {
+    "pack": "Connection",
+    "text": "Check in with someone kind as you plan tomorrow."
+  },
+  {
+    "pack": "Connection",
+    "text": "Write a note to a friend when the day feels long."
+  },
+  {
+    "pack": "Connection",
+    "text": "Write a note to a friend before a difficult moment."
+  },
+  {
+    "pack": "Connection",
+    "text": "Write a note to a friend in a moment of quiet."
+  },
+  {
+    "pack": "Connection",
+    "text": "Write a note to a friend as you plan tomorrow."
+  },
+  {
+    "pack": "Connection",
+    "text": "Think of someone who listens when the day feels long."
+  },
+  {
+    "pack": "Connection",
+    "text": "Think of someone who listens before a difficult moment."
+  },
+  {
+    "pack": "Connection",
+    "text": "Think of someone who listens in a moment of quiet."
+  },
+  {
+    "pack": "Connection",
+    "text": "Think of someone who listens as you plan tomorrow."
+  },
+  {
+    "pack": "Connection",
+    "text": "Make time for a conversation when the day feels long."
+  },
+  {
+    "pack": "Connection",
+    "text": "Make time for a conversation before a difficult moment."
+  },
+  {
+    "pack": "Connection",
+    "text": "Make time for a conversation in a moment of quiet."
+  },
+  {
+    "pack": "Connection",
+    "text": "Make time for a conversation as you plan tomorrow."
+  },
+  {
+    "pack": "Connection",
+    "text": "Share a small win when the day feels long."
+  },
+  {
+    "pack": "Connection",
+    "text": "Share a small win before a difficult moment."
+  },
+  {
+    "pack": "Connection",
+    "text": "Share a small win in a moment of quiet."
+  },
+  {
+    "pack": "Connection",
+    "text": "Share a small win as you plan tomorrow."
+  },
+  {
+    "pack": "Connection",
+    "text": "Name the help you need when the day feels long."
+  },
+  {
+    "pack": "Connection",
+    "text": "Name the help you need before a difficult moment."
+  },
+  {
+    "pack": "Connection",
+    "text": "Name the help you need in a moment of quiet."
+  },
+  {
+    "pack": "Connection",
+    "text": "Name the help you need as you plan tomorrow."
+  },
+  {
+    "pack": "Connection",
+    "text": "Practice asking for company when the day feels long."
+  },
+  {
+    "pack": "Connection",
+    "text": "Practice asking for company before a difficult moment."
+  },
+  {
+    "pack": "Connection",
+    "text": "Practice asking for company in a moment of quiet."
+  },
+  {
+    "pack": "Connection",
+    "text": "Practice asking for company as you plan tomorrow."
+  },
+  {
+    "pack": "Connection",
+    "text": "Thank someone who showed up when the day feels long."
+  },
+  {
+    "pack": "Connection",
+    "text": "Thank someone who showed up before a difficult moment."
+  },
+  {
+    "pack": "Connection",
+    "text": "Thank someone who showed up in a moment of quiet."
+  },
+  {
+    "pack": "Connection",
+    "text": "Thank someone who showed up as you plan tomorrow."
+  },
+  {
+    "pack": "Connection",
+    "text": "Remember a kind word when the day feels long."
+  },
+  {
+    "pack": "Connection",
+    "text": "Remember a kind word before a difficult moment."
+  },
+  {
+    "pack": "Connection",
+    "text": "Remember a kind word in a moment of quiet."
+  },
+  {
+    "pack": "Connection",
+    "text": "Remember a kind word as you plan tomorrow."
+  },
+  {
+    "pack": "Connection",
+    "text": "Offer yourself some patience when the day feels long."
+  },
+  {
+    "pack": "Connection",
+    "text": "Offer yourself some patience before a difficult moment."
+  },
+  {
+    "pack": "Connection",
+    "text": "Offer yourself some patience in a moment of quiet."
+  },
+  {
+    "pack": "Connection",
+    "text": "Offer yourself some patience as you plan tomorrow."
+  },
+  {
+    "pack": "Practice",
+    "text": "Choose a manageable step at your own pace."
+  },
+  {
+    "pack": "Practice",
+    "text": "Choose a manageable step even on a busy day."
+  },
+  {
+    "pack": "Practice",
+    "text": "Choose a manageable step when plans change."
+  },
+  {
+    "pack": "Practice",
+    "text": "Choose a manageable step as often as you need."
+  },
+  {
+    "pack": "Practice",
+    "text": "Return to a helpful routine at your own pace."
+  },
+  {
+    "pack": "Practice",
+    "text": "Return to a helpful routine even on a busy day."
+  },
+  {
+    "pack": "Practice",
+    "text": "Return to a helpful routine when plans change."
+  },
+  {
+    "pack": "Practice",
+    "text": "Return to a helpful routine as often as you need."
+  },
+  {
+    "pack": "Practice",
+    "text": "Set aside a minute to rest at your own pace."
+  },
+  {
+    "pack": "Practice",
+    "text": "Set aside a minute to rest even on a busy day."
+  },
+  {
+    "pack": "Practice",
+    "text": "Set aside a minute to rest when plans change."
+  },
+  {
+    "pack": "Practice",
+    "text": "Set aside a minute to rest as often as you need."
+  },
+  {
+    "pack": "Practice",
+    "text": "Make space for a new habit at your own pace."
+  },
+  {
+    "pack": "Practice",
+    "text": "Make space for a new habit even on a busy day."
+  },
+  {
+    "pack": "Practice",
+    "text": "Make space for a new habit when plans change."
+  },
+  {
+    "pack": "Practice",
+    "text": "Make space for a new habit as often as you need."
+  },
+  {
+    "pack": "Practice",
+    "text": "Write down a reason to continue at your own pace."
+  },
+  {
+    "pack": "Practice",
+    "text": "Write down a reason to continue even on a busy day."
+  },
+  {
+    "pack": "Practice",
+    "text": "Write down a reason to continue when plans change."
+  },
+  {
+    "pack": "Practice",
+    "text": "Write down a reason to continue as often as you need."
+  },
+  {
+    "pack": "Practice",
+    "text": "Take a short pause at your own pace."
+  },
+  {
+    "pack": "Practice",
+    "text": "Take a short pause even on a busy day."
+  },
+  {
+    "pack": "Practice",
+    "text": "Take a short pause when plans change."
+  },
+  {
+    "pack": "Practice",
+    "text": "Take a short pause as often as you need."
+  },
+  {
+    "pack": "Practice",
+    "text": "Try a gentler response at your own pace."
+  },
+  {
+    "pack": "Practice",
+    "text": "Try a gentler response even on a busy day."
+  },
+  {
+    "pack": "Practice",
+    "text": "Try a gentler response when plans change."
+  },
+  {
+    "pack": "Practice",
+    "text": "Try a gentler response as often as you need."
+  },
+  {
+    "pack": "Practice",
+    "text": "Remember what helped yesterday at your own pace."
+  },
+  {
+    "pack": "Practice",
+    "text": "Remember what helped yesterday even on a busy day."
+  },
+  {
+    "pack": "Practice",
+    "text": "Remember what helped yesterday when plans change."
+  },
+  {
+    "pack": "Practice",
+    "text": "Remember what helped yesterday as often as you need."
+  },
+  {
+    "pack": "Practice",
+    "text": "Celebrate a choice you made at your own pace."
+  },
+  {
+    "pack": "Practice",
+    "text": "Celebrate a choice you made even on a busy day."
+  },
+  {
+    "pack": "Practice",
+    "text": "Celebrate a choice you made when plans change."
+  },
+  {
+    "pack": "Practice",
+    "text": "Celebrate a choice you made as often as you need."
+  },
+  {
+    "pack": "Practice",
+    "text": "Give yourself room to learn at your own pace."
+  },
+  {
+    "pack": "Practice",
+    "text": "Give yourself room to learn even on a busy day."
+  },
+  {
+    "pack": "Practice",
+    "text": "Give yourself room to learn when plans change."
+  },
+  {
+    "pack": "Practice",
+    "text": "Give yourself room to learn as often as you need."
+  }
+]

@@ -1,0 +1,97 @@
+---
+name: Security Scan
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly run, Monday 04:23 UTC
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+# Deny all permissions by default; each job grants the minimum required.
+permissions: {}
+
+concurrency:
+  group: security-scan-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  gitleaks:
+    name: Secret Scan (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout full git history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          extra_nix_config: |
+            extra-allowed-uris = http:// https://
+
+      - name: Scan git history with gitleaks
+        run: nix shell nixpkgs#gitleaks -c gitleaks git --no-banner --redact --exit-code 1
+
+  sbom-osv:
+    name: Dependency SBOM & OSV Scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # Upload OSV-Scanner SARIF findings to GitHub Code Scanning.
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          extra_nix_config: |
+            extra-allowed-uris = http:// https://
+
+      - name: Generate CycloneDX SBOM from gradle.lock
+        run: python3 .github/scripts/gradle-lock-to-sbom.py --lockfile gradle.lock -o sbom.cdx.json
+
+      - name: Upload CycloneDX SBOM artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-sbom-cdx
+          path: sbom.cdx.json
+          if-no-files-found: error
+
+      - name: Scan CycloneDX SBOM with osv-scanner
+        run: |
+          status=0
+          nix shell nixpkgs#osv-scanner -c osv-scanner scan source --sbom=sbom.cdx.json --format sarif --output osv.sarif || status=$?
+          case "$status" in
+            0) echo "OSV found no vulnerabilities." ;;
+            1) echo "::warning::OSV reported dependency vulnerabilities. See the SARIF results." ;;
+            *) echo "::error::OSV scan failed with status $status"; exit "$status" ;;
+          esac
+          jq -e '.version == "2.1.0" and (.runs | length > 0)' osv.sarif > /dev/null
+
+      - name: Upload OSV SARIF to code scanning
+        if: always() && hashFiles('osv.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: osv.sarif
+          category: osv-scanner

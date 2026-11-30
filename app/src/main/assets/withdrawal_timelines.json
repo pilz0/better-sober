@@ -1,0 +1,258 @@
+[
+  {
+    "category": "Alcohol",
+    "phases": [
+      {
+        "day": 0,
+        "title": "First check-in",
+        "guide": "Discuss stopping with a clinician before changing heavy or regular drinking. Withdrawal can be life-threatening.",
+        "symptoms": [
+          "Restlessness",
+          "Tension"
+        ]
+      },
+      {
+        "day": 3,
+        "title": "Early adjustment",
+        "guide": "Arrange medical support for changes in sleep, sweating or shaking.",
+        "symptoms": [
+          "Sleep changes",
+          "Low energy"
+        ]
+      },
+      {
+        "day": 14,
+        "title": "Ongoing support",
+        "guide": "Ask about continuing support for sleep, nutrition and cravings.",
+        "symptoms": [
+          "Cravings",
+          "Mood changes"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Nicotine",
+    "phases": [
+      {
+        "day": 0,
+        "title": "First check-in",
+        "guide": "Plan for familiar cues and changes in attention.",
+        "symptoms": [
+          "Restlessness",
+          "Tension"
+        ]
+      },
+      {
+        "day": 3,
+        "title": "Early adjustment",
+        "guide": "Notice which routines bring on cravings.",
+        "symptoms": [
+          "Sleep changes",
+          "Low energy"
+        ]
+      },
+      {
+        "day": 14,
+        "title": "Ongoing support",
+        "guide": "Rehearse one response to a familiar smoking cue.",
+        "symptoms": [
+          "Cravings",
+          "Mood changes"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Cannabis",
+    "phases": [
+      {
+        "day": 0,
+        "title": "First check-in",
+        "guide": "Notice appetite and sleep changes.",
+        "symptoms": [
+          "Restlessness",
+          "Tension"
+        ]
+      },
+      {
+        "day": 3,
+        "title": "Early adjustment",
+        "guide": "Record vivid dreams or irritability if they arise.",
+        "symptoms": [
+          "Sleep changes",
+          "Low energy"
+        ]
+      },
+      {
+        "day": 14,
+        "title": "Ongoing support",
+        "guide": "Revisit the evening routine that supports your sleep.",
+        "symptoms": [
+          "Cravings",
+          "Mood changes"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Opioids",
+    "phases": [
+      {
+        "day": 0,
+        "title": "First check-in",
+        "guide": "Ask a clinician about medication and withdrawal support. Overdose risk rises after a break.",
+        "symptoms": [
+          "Restlessness",
+          "Tension"
+        ]
+      },
+      {
+        "day": 3,
+        "title": "Early adjustment",
+        "guide": "Seek help if vomiting or diarrhea makes it hard to stay hydrated.",
+        "symptoms": [
+          "Sleep changes",
+          "Low energy"
+        ]
+      },
+      {
+        "day": 14,
+        "title": "Ongoing support",
+        "guide": "Discuss ongoing treatment and access to naloxone with your care team.",
+        "symptoms": [
+          "Cravings",
+          "Mood changes"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Sedatives",
+    "phases": [
+      {
+        "day": 0,
+        "title": "First check-in",
+        "guide": "Stopping benzodiazepines or some sleep medicines suddenly can cause seizures. Seek medical guidance before changing use.",
+        "symptoms": [
+          "Restlessness",
+          "Tension"
+        ]
+      },
+      {
+        "day": 3,
+        "title": "Early adjustment",
+        "guide": "Follow your clinician’s individual plan and report new symptoms.",
+        "symptoms": [
+          "Sleep changes",
+          "Low energy"
+        ]
+      },
+      {
+        "day": 14,
+        "title": "Ongoing support",
+        "guide": "Discuss sleep and anxiety with your clinician.",
+        "symptoms": [
+          "Cravings",
+          "Mood changes"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Stimulants",
+    "phases": [
+      {
+        "day": 0,
+        "title": "First check-in",
+        "guide": "Set aside time for food, water and rest.",
+        "symptoms": [
+          "Restlessness",
+          "Tension"
+        ]
+      },
+      {
+        "day": 3,
+        "title": "Early adjustment",
+        "guide": "Notice changes in energy, sleep or mood.",
+        "symptoms": [
+          "Sleep changes",
+          "Low energy"
+        ]
+      },
+      {
+        "day": 14,
+        "title": "Ongoing support",
+        "guide": "Arrange extra support if low mood persists.",
+        "symptoms": [
+          "Cravings",
+          "Mood changes"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Digital habits",
+    "phases": [
+      {
+        "day": 0,
+        "title": "First check-in",
+        "guide": "Notice your usual prompts to open an app.",
+        "symptoms": [
+          "Restlessness",
+          "Tension"
+        ]
+      },
+      {
+        "day": 3,
+        "title": "Early adjustment",
+        "guide": "Try a screen-free pause when you notice a cue.",
+        "symptoms": [
+          "Sleep changes",
+          "Low energy"
+        ]
+      },
+      {
+        "day": 14,
+        "title": "Ongoing support",
+        "guide": "Keep the changes that fit your routine.",
+        "symptoms": [
+          "Cravings",
+          "Mood changes"
+        ]
+      }
+    ]
+  },
+  {
+    "category": "Other habits",
+    "phases": [
+      {
+        "day": 0,
+        "title": "First check-in",
+        "guide": "Identify a time or place linked to the habit.",
+        "symptoms": [
+          "Restlessness",
+          "Tension"
+        ]
+      },
+      {
+        "day": 3,
+        "title": "Early adjustment",
+        "guide": "Try a small alternative and record what happens.",
+        "symptoms": [
+          "Sleep changes",
+          "Low energy"
+        ]
+      },
+      {
+        "day": 14,
+        "title": "Ongoing support",
+        "guide": "Look back over patterns with curiosity.",
+        "symptoms": [
+          "Cravings",
+          "Mood changes"
+        ]
+      }
+    ]
+  }
+]

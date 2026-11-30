@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Gradle 9.9.2 is pinned by both the verified wrapper and the Nix build. -->
+    <issue id="AndroidGradlePluginVersion">
+        <ignore regexp="A newer version of Gradle than 9\.9\.2 is available"/>
+    </issue>
+</lint>

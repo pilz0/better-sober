@@ -1,0 +1,142 @@
+[
+  {
+    "name": "Alcohol",
+    "category": "Alcohol"
+  },
+  {
+    "name": "Beer",
+    "category": "Alcohol"
+  },
+  {
+    "name": "Wine",
+    "category": "Alcohol"
+  },
+  {
+    "name": "Spirits",
+    "category": "Alcohol"
+  },
+  {
+    "name": "Cigarettes",
+    "category": "Nicotine"
+  },
+  {
+    "name": "Vaping",
+    "category": "Nicotine"
+  },
+  {
+    "name": "Chewing tobacco",
+    "category": "Nicotine"
+  },
+  {
+    "name": "Nicotine pouches",
+    "category": "Nicotine"
+  },
+  {
+    "name": "Cigars",
+    "category": "Nicotine"
+  },
+  {
+    "name": "Cannabis",
+    "category": "Cannabis"
+  },
+  {
+    "name": "Edibles",
+    "category": "Cannabis"
+  },
+  {
+    "name": "Cannabis concentrates",
+    "category": "Cannabis"
+  },
+  {
+    "name": "Opioids",
+    "category": "Opioids"
+  },
+  {
+    "name": "Prescription opioid misuse",
+    "category": "Opioids"
+  },
+  {
+    "name": "Heroin",
+    "category": "Opioids"
+  },
+  {
+    "name": "Sedatives",
+    "category": "Sedatives"
+  },
+  {
+    "name": "Benzodiazepine misuse",
+    "category": "Sedatives"
+  },
+  {
+    "name": "Sleeping pill misuse",
+    "category": "Sedatives"
+  },
+  {
+    "name": "Stimulants",
+    "category": "Stimulants"
+  },
+  {
+    "name": "Cocaine",
+    "category": "Stimulants"
+  },
+  {
+    "name": "Methamphetamine",
+    "category": "Stimulants"
+  },
+  {
+    "name": "Caffeine",
+    "category": "Stimulants"
+  },
+  {
+    "name": "Energy drinks",
+    "category": "Stimulants"
+  },
+  {
+    "name": "Social media",
+    "category": "Digital habits"
+  },
+  {
+    "name": "Scrolling",
+    "category": "Digital habits"
+  },
+  {
+    "name": "Online gaming",
+    "category": "Digital habits"
+  },
+  {
+    "name": "Video streaming",
+    "category": "Digital habits"
+  },
+  {
+    "name": "Phone checking",
+    "category": "Digital habits"
+  },
+  {
+    "name": "Online shopping",
+    "category": "Digital habits"
+  },
+  {
+    "name": "Gambling",
+    "category": "Other habits"
+  },
+  {
+    "name": "Impulse buying",
+    "category": "Other habits"
+  },
+  {
+    "name": "Sports betting",
+    "category": "Other habits"
+  },
+  {
+    "name": "Skin picking",
+    "category": "Other habits"
+  },
+  {
+    "name": "Nail biting",
+    "category": "Other habits"
+  },
+  {
+    "name": "Custom habit",
+    "category": "Other habits"
+  }
+]
