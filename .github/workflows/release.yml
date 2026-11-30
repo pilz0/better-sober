@@ -3,15 +3,15 @@
 #
 # This workflow is intentionally split from `build.yml` so that pull-request
 # builds (which do NOT receive secrets) cannot ever execute steps that handle
-# the signing key, Cloudflare R2 credentials, or the Google Play service
-# account. It is only ever triggered by:
+# the signing key or the Google Play service account. It is only ever triggered
+# by:
 #   1. A successful `Build and test` workflow run on `refs/heads/main`, or a
 #      tagged push (handled by the `workflow_run` trigger), AND
 #   2. Manually via `workflow_dispatch`.
 #
-# Secret-consuming jobs are pinned to GitHub Environments (`internal-track`,
-# `production`) so that the repository owner can require manual approval and
-# scope secrets per environment.
+# Secret-consuming jobs are pinned to GitHub Environments (`signing`,
+# `internal-track`, `production`) so that the repository owner can require manual
+# approval and scope secrets per environment.
 name: Sign and publish
 
 on:
@@ -338,70 +338,6 @@ jobs:
   # =========================================================================
   # STAGE 4: DISTRIBUTION & DEPLOYMENT CHANNELS
   # =========================================================================
-  upload-r2-apk:
-    name: Upload APK to Cloudflare R2
-    needs: [preconditions, attest]
-    if: needs.preconditions.outputs.should-release == 'true'
-    runs-on: ubuntu-latest
-    environment: production
-    permissions:
-      contents: read
-      actions: read # Download signed APK artifact from this run.
-    steps:
-      - name: Harden the runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        with:
-          egress-policy: audit
-
-      - name: Download signed APK
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: better-sober-apk
-          path: apks
-
-      - name: Upload APK to R2
-        uses: ryand56/r2-upload-action@33ebb7a494b3a8a3c5ed2ea6bbdc72e707090317 # v1.5
-        with:
-          r2-account-id: ${{ secrets.R2_ACCOUNT_ID }}
-          r2-access-key-id: ${{ secrets.R2_ACCESS_KEY_ID }}
-          r2-secret-access-key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          r2-bucket: ${{ secrets.R2_BUCKET }}
-          source-dir: apks
-          destination-dir: apks
-          keep-file-fresh: true
-
-  upload-r2-aab:
-    name: Upload AAB to Cloudflare R2
-    needs: [preconditions, attest]
-    if: needs.preconditions.outputs.should-release == 'true'
-    runs-on: ubuntu-latest
-    environment: production
-    permissions:
-      contents: read
-      actions: read # Download signed AAB artifact from this run.
-    steps:
-      - name: Harden the runner
-        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        with:
-          egress-policy: audit
-
-      - name: Download signed AAB
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: better-sober-aab
-          path: aabs
-
-      - name: Upload AAB to R2
-        uses: ryand56/r2-upload-action@33ebb7a494b3a8a3c5ed2ea6bbdc72e707090317 # v1.5
-        with:
-          r2-account-id: ${{ secrets.R2_ACCOUNT_ID }}
-          r2-access-key-id: ${{ secrets.R2_ACCESS_KEY_ID }}
-          r2-secret-access-key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          r2-bucket: ${{ secrets.R2_BUCKET }}
-          source-dir: aabs
-          destination-dir: aabs
-          keep-file-fresh: true
-
   upload-google-play:
     name: Upload to Google Play (Internal & Alpha tracks)
     needs: [preconditions, attest]
@@ -423,8 +359,21 @@ jobs:
           name: better-sober-aab
           path: app
 
+      - id: check-creds
+        name: Check Google Play credentials
+        env:
+          SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$SERVICE_ACCOUNT_JSON" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping Google Play upload: SERVICE_ACCOUNT_JSON is not set in the internal-track environment."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Upload to Google Play (internal & alpha tracks)
         id: upload-google-play
+        if: steps.check-creds.outputs.configured == 'true'
         continue-on-error: true
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
@@ -432,21 +381,20 @@ jobs:
           packageName: foo.pilz.bettersober
           releaseFiles: app/better-sober.aab
           tracks: internal,alpha
+          status: ${{ vars.GOOGLE_PLAY_RELEASE_STATUS || 'completed' }}
 
   # =========================================================================
   # STAGE 5: GITHUB RELEASE PUBLICATION
   # =========================================================================
   create-release:
     name: Publish GitHub Release
-    needs:
-      [preconditions, attest, upload-r2-apk, upload-r2-aab, upload-google-play]
+    needs: [preconditions, attest, upload-google-play]
     # Not gated on the Google Play upload: the tag's commit is usually also the
     # head of main, whose run already uploaded this versionCode, so the tag
     # run's upload fails with "Version code N has already been used".
     if: >-
       !cancelled() && needs.preconditions.outputs.is-tag == 'true' &&
-      needs.upload-r2-apk.result == 'success' &&
-      needs.upload-r2-aab.result == 'success'
+      needs.attest.result == 'success'
     runs-on: ubuntu-latest
     environment: production
     permissions:

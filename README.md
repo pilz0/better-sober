@@ -54,7 +54,7 @@ nix develop -c nix run --inputs-from . gradle2nix -- -t assembleRelease,bundleRe
 
 ## Release automation
 
-The Actions workflows build and test pull requests and pushes. The release workflow uses validated artifacts from this repository. Configure the GitHub environments and secrets referenced in `.github/workflows/release.yml` for signing, R2 storage and Google Play. The Play application ID is `foo.pilz.bettersober`. Release signing and publication require repository-owner credentials.
+The Actions workflows build and test pull requests and pushes. The release workflow uses validated artifacts from this repository. Configure the GitHub environments and secrets referenced in `.github/workflows/release.yml` for signing and Google Play. The Play application ID is `foo.pilz.bettersober`. Release signing and publication require repository-owner credentials.
 
 ## License and attribution
 
