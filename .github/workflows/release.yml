@@ -382,6 +382,7 @@ jobs:
           releaseFiles: app/better-sober.aab
           tracks: internal,alpha
           status: ${{ vars.GOOGLE_PLAY_RELEASE_STATUS || 'completed' }}
+          changesNotSentForReview: ${{ vars.GOOGLE_PLAY_CHANGES_NOT_SENT_FOR_REVIEW || (vars.GOOGLE_PLAY_RELEASE_STATUS == 'draft' && 'true') || 'false' }}
 
   # =========================================================================
   # STAGE 5: GITHUB RELEASE PUBLICATION
