@@ -17,12 +17,18 @@ class EnginePropertyTest {
       val since = end + random.nextLong(10, 100)
       val current = random.nextLong(1, DAY * 365)
       val h = StreakCalculator.history(0, since, since + current, listOf(Window(0, end)))
+      val summary = StreakCalculator.summarizeClosed(listOf(Window(0, end)))
+      assertEquals(h, StreakCalculator.history(0, since, since + current, summary))
       assertEquals(current, h.current)
       assertEquals(maxOf(current, end), h.longest)
       assertEquals(end + current, h.total)
       assertEquals(h.total / 2.0, h.average, .00001)
       assertTrue(h.percent in 0.0..100.0)
     }
+    assertEquals(
+        StreakCalculator.history(0, 10, 50, emptyList()),
+        StreakCalculator.history(0, 10, 50, StreakCalculator.summarizeClosed(emptyList())),
+    )
   }
 
   @Test
@@ -63,12 +69,20 @@ class EnginePropertyTest {
 
   @Test
   fun heatmapAccountsForEveryUrgeAndUsesLocalHours() {
-    val logs = listOf(Craving(0, "Coffee, coffee, work", true), Craving(3600, "Work,", false))
-    assertEquals(listOf("work", "coffee"), TriggerAnalyticsEngine.top(logs).map { it.key })
-    assertEquals(listOf(2, 1), TriggerAnalyticsEngine.top(logs).map { it.value })
+    val logs =
+        listOf(
+            Craving(0, "  Coffee, coffee , work , , ", true),
+            Craving(3600, "Work,   , STRESS", false),
+            Craving(7200, "   ,  ", true),
+        )
+    val top = TriggerAnalyticsEngine.top(logs)
+    assertEquals(listOf("work", "coffee", "stress"), top.map { it.key })
+    assertEquals(listOf(2, 1, 1), top.map { it.value })
+    assertEquals(emptyList<Map.Entry<String, Int>>(), TriggerAnalyticsEngine.top(emptyList()))
     val hours = TriggerAnalyticsEngine.hours(logs, ZoneId.of("Asia/Tokyo"))
-    assertEquals(2, hours.sum())
+    assertEquals(3, hours.sum())
     assertEquals(1, hours[9])
     assertEquals(1, hours[10])
+    assertEquals(1, hours[11])
   }
 }

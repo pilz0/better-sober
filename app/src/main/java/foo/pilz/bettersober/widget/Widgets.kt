@@ -32,8 +32,10 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
@@ -83,7 +85,7 @@ open class JournalWidget(private val type: WidgetType) : GlanceAppWidget() {
         widgetMessages(
             type,
             UserPreferences.observe(context),
-            storage(context).trackers().observeTrackers(),
+            flow { emitAll(storage(context).trackers().observeTrackers()) },
         ) {
           Library(context).quotes.let {
             it[Math.floorMod(LocalDate.now().toEpochDay(), it.size)].text
@@ -108,21 +110,26 @@ open class JournalWidget(private val type: WidgetType) : GlanceAppWidget() {
 class SingleWidget : JournalWidget(WidgetType.SINGLE)
 
 class SingleReceiver : GlanceAppWidgetReceiver() {
-  override val glanceAppWidget = SingleWidget()
+  override val glanceAppWidget = singleWidget
 }
 
 class MultiWidget : JournalWidget(WidgetType.MULTI)
 
 class MultiReceiver : GlanceAppWidgetReceiver() {
-  override val glanceAppWidget = MultiWidget()
+  override val glanceAppWidget = multiWidget
 }
 
 class MotivationWidget : JournalWidget(WidgetType.MOTIVATION)
 
 class MotivationReceiver : GlanceAppWidgetReceiver() {
-  override val glanceAppWidget = MotivationWidget()
+  override val glanceAppWidget = motivationWidget
 }
 
+private val singleWidget = SingleWidget()
+private val multiWidget = MultiWidget()
+private val motivationWidget = MotivationWidget()
+private val allWidgets = listOf(singleWidget, multiWidget, motivationWidget)
+
 suspend fun refreshWidgets(context: Context) {
-  listOf(SingleWidget(), MultiWidget(), MotivationWidget()).forEach { it.updateAll(context) }
+  allWidgets.forEach { it.updateAll(context) }
 }

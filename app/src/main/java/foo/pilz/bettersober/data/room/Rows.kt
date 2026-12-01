@@ -1,6 +1,8 @@
 package foo.pilz.bettersober.data.room
 
+import androidx.compose.runtime.Immutable
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -21,7 +23,7 @@ data class Tracker(
 )
 
 @Serializable
-@Entity
+@Entity(indices = [Index(value = ["tracker"], name = "index_Streak_tracker")])
 data class Streak(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val tracker: String,
@@ -30,7 +32,13 @@ data class Streak(
 )
 
 @Serializable
-@Entity
+@Entity(
+    indices =
+        [
+            Index(value = ["tracker"], name = "index_Reason_tracker"),
+            Index(value = ["photo"], name = "index_Reason_photo"),
+        ]
+)
 data class Reason(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val tracker: String,
@@ -46,7 +54,13 @@ data class Photo(
 )
 
 @Serializable
-@Entity
+@Entity(
+    indices =
+        [
+            Index(value = ["tracker", "date"], name = "index_Review_tracker_date"),
+            Index(value = ["photo"], name = "index_Review_photo"),
+        ]
+)
 data class Review(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val tracker: String,
@@ -60,7 +74,7 @@ data class Review(
 )
 
 @Serializable
-@Entity
+@Entity(indices = [Index(value = ["tracker", "date"], name = "index_Pledge_tracker_date")])
 data class Pledge(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val tracker: String,
@@ -68,7 +82,7 @@ data class Pledge(
 )
 
 @Serializable
-@Entity
+@Entity(indices = [Index(value = ["tracker", "at"], name = "index_Urge_tracker_at")])
 data class Urge(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val tracker: String,
@@ -82,7 +96,7 @@ data class Urge(
 )
 
 @Serializable
-@Entity
+@Entity(indices = [Index(value = ["tracker"], name = "index_Goal_tracker")])
 data class Goal(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val tracker: String,
@@ -93,7 +107,7 @@ data class Goal(
 )
 
 @Serializable
-@Entity
+@Entity(indices = [Index(value = ["tracker"], name = "index_Symptom_tracker")])
 data class Symptom(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val tracker: String,
@@ -119,6 +133,7 @@ data class Quote(
     val custom: Boolean,
 )
 
+@Immutable
 @Serializable
 data class Snapshot(
     val version: Int = 1,

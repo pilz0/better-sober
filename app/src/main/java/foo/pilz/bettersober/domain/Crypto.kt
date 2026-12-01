@@ -44,40 +44,51 @@ object PinHasher {
 object BackupCrypto {
   private val header = "BSG1".toByteArray(Charsets.US_ASCII)
 
-  fun encrypt(input: ByteArray, password: CharArray): ByteArray {
+  fun encrypt(input: ByteArray, password: CharArray): ByteArray =
+      encrypt(input, 0, input.size, password)
+
+  fun encrypt(input: ByteArray, offset: Int, length: Int, password: CharArray): ByteArray {
     require(password.isNotEmpty())
     val salt = bytes(16)
     val iv = bytes(12)
-    return header + salt + iv + crypt(Cipher.ENCRYPT_MODE, input, password, salt, iv)
+    val key = derive(password, salt)
+    return try {
+      val cipher =
+          Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
+            updateAAD(header)
+          }
+      val prefixSize = header.size + salt.size + iv.size
+      val out = ByteArray(prefixSize + cipher.getOutputSize(length))
+      header.copyInto(out, destinationOffset = 0)
+      salt.copyInto(out, destinationOffset = header.size)
+      iv.copyInto(out, destinationOffset = header.size + salt.size)
+      val written = cipher.doFinal(input, offset, length, out, prefixSize)
+      if (prefixSize + written == out.size) out else out.copyOf(prefixSize + written)
+    } finally {
+      key.fill(0)
+    }
   }
 
   fun decrypt(input: ByteArray, password: CharArray): ByteArray {
-    require(input.size >= 48 && input.copyOfRange(0, 4).contentEquals(header))
-    return crypt(
-        Cipher.DECRYPT_MODE,
-        input.copyOfRange(32, input.size),
-        password,
-        input.copyOfRange(4, 20),
-        input.copyOfRange(20, 32),
-    )
-  }
-
-  private fun crypt(
-      mode: Int,
-      input: ByteArray,
-      password: CharArray,
-      salt: ByteArray,
-      iv: ByteArray,
-  ): ByteArray {
-    val key = derive(password, salt)
+    require(input.size >= 48 && headerMatches(input))
+    val key = derive(password, input.copyOfRange(4, 20))
+    val iv = input.copyOfRange(20, 32)
     return try {
       Cipher.getInstance("AES/GCM/NoPadding").run {
-        init(mode, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
+        init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
         updateAAD(header)
-        doFinal(input)
+        doFinal(input, 32, input.size - 32)
       }
     } finally {
       key.fill(0)
     }
+  }
+
+  private fun headerMatches(input: ByteArray): Boolean {
+    for (i in header.indices) {
+      if (input[i] != header[i]) return false
+    }
+    return true
   }
 }

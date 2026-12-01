@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import foo.pilz.bettersober.data.room.Urge
 import kotlinx.coroutines.delay
 
@@ -90,12 +93,12 @@ fun Toolkit(j: Journal) {
         }
       }
       "Remember why" -> {
-        val reasons = j.data.reasons.filter { it.tracker == j.tracker?.id }
+        val reasons = j.journalData.reasonsFor(j.tracker?.id.orEmpty())
         var i by rememberSaveable { mutableIntStateOf(0) }
         Panel {
           val r = reasons.getOrNull(i)
           Text(r?.text ?: "Add a personal reason from Summary.")
-          Picture(j.data.photos.find { it.id == r?.photo })
+          StoredPicture(j.db, r?.photo.orEmpty())
           if (reasons.size > 1) Action("Next reason") { i = (i + 1) % reasons.size }
         }
       }
@@ -113,20 +116,32 @@ private fun Timer(mode: String) {
   var elapsed by remember { mutableIntStateOf(0) }
   var complete by rememberSaveable { mutableStateOf(false) }
   val phases =
-      if (mode == "Box breathing") listOf("Inhale" to 4, "Hold" to 4, "Exhale" to 4, "Rest" to 4)
-      else listOf("Inhale" to 4, "Hold" to 7, "Exhale" to 8)
-  LaunchedEffect(start) {
-    while (start >= 0) {
-      elapsed = ((SystemClock.elapsedRealtime() - start) / 1000).toInt().coerceAtLeast(0)
-      if (surfing && elapsed >= minutes.toInt() * 60) {
-        start = -1
-        complete = true
-        break
+      remember(mode) {
+        if (mode == "Box breathing") listOf("Inhale" to 4, "Hold" to 4, "Exhale" to 4, "Rest" to 4)
+        else listOf("Inhale" to 4, "Hold" to 7, "Exhale" to 8)
       }
-      delay(150)
+  val cycleSeconds = remember(phases) { phases.sumOf { it.second } }
+  val visible = LocalJournalVisible.current
+  val lifecycleOwner = LocalLifecycleOwner.current
+  LaunchedEffect(start, visible, lifecycleOwner) {
+    if (start >= 0 && visible) {
+      lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        while (true) {
+          val elapsedMs = (SystemClock.elapsedRealtime() - start).coerceAtLeast(0L)
+          val currentElapsed = (elapsedMs / 1000L).toInt()
+          elapsed = currentElapsed
+          if (surfing && currentElapsed >= minutes.toInt() * 60) {
+            start = -1
+            complete = true
+            break
+          }
+          val nextDelay = (1000L - (elapsedMs % 1000L)).coerceIn(50L, 1000L)
+          delay(nextDelay)
+        }
+      }
     }
   }
-  var offset = elapsed % phases.sumOf { it.second }
+  var offset = elapsed % cycleSeconds
   val phase = phases.first {
     if (offset < it.second) true
     else {
@@ -148,7 +163,7 @@ private fun Timer(mode: String) {
     )
   } else {
     Text("Follow at a comfortable pace. You can return to normal breathing at any time.")
-    val large = start >= 0 && phase.first in listOf("Inhale", "Hold")
+    val large = start >= 0 && (phase.first == "Inhale" || phase.first == "Hold")
     val size by
         animateDpAsState(if (large) 156.dp else 92.dp, tween(phase.second * 1000), label = "Breath")
     Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {

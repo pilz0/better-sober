@@ -87,10 +87,13 @@ jobs:
           ram-size: ${{ matrix.api-level == 37 && '4096M' || '' }}
           arch: x86_64
           target: google_apis
+          enable-hw-keyboard: true
           force-avd-creation: false
           emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash .github/scripts/gradle-ci.sh connectedDebugAndroidTest --no-daemon
+          script: |
+            adb shell settings put secure show_ime_with_hard_keyboard 0
+            bash .github/scripts/gradle-ci.sh connectedDebugAndroidTest --no-daemon
 
       - name: Upload androidTest results
         if: always()

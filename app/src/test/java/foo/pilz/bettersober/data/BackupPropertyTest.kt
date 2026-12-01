@@ -1,8 +1,11 @@
 package foo.pilz.bettersober.data
 
+import foo.pilz.bettersober.data.room.Snapshot
 import foo.pilz.bettersober.data.room.Streak
+import foo.pilz.bettersober.data.room.Urge
 import foo.pilz.bettersober.data.room.validate
 import java.io.ByteArrayOutputStream
+import java.nio.charset.CharacterCodingException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
@@ -111,6 +114,33 @@ class BackupPropertyTest {
     org.junit.Assert.assertTrue(text.contains("'=SUM(\"\"a\"\""))
     listOf("Closed streak", "Current streak", "Review", "Pledge", "Urge").forEach {
       org.junit.Assert.assertTrue(text.contains(it))
+    }
+  }
+
+  @Test
+  fun rejectsInvalidUtf8PayloadAndRoundTripsLargeSnapshot() {
+    val invalidZip = ByteArrayOutputStream()
+    ZipOutputStream(invalidZip).use { zip ->
+      zip.putNextEntry(ZipEntry("journal.json"))
+      zip.write(byteArrayOf(0x7B, 0xFF.toByte(), 0x7D))
+      zip.closeEntry()
+    }
+    assertThrows(CharacterCodingException::class.java) {
+      Backup.read(invalidZip.toByteArray().inputStream(), charArrayOf())
+    }
+
+    val large: Snapshot =
+        data.copy(
+            urges =
+                (1..120).map { i ->
+                  Urge("u-$i", t.id, 22L + i, (i % 10) + 1, i, "work, stress", "calm", "walk", true)
+                }
+        )
+    for (password in listOf("", "long secret phrase")) {
+      val out = ByteArrayOutputStream()
+      if (password.isEmpty()) Backup.writePlain(large, out)
+      else Backup.writeEncrypted(large, password.toCharArray(), out)
+      assertEquals(large, Backup.read(out.toByteArray().inputStream(), password.toCharArray()))
     }
   }
 }

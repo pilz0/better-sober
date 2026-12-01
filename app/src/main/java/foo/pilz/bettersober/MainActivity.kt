@@ -38,14 +38,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import foo.pilz.bettersober.data.Library
-import foo.pilz.bettersober.data.UserPreferences
 import foo.pilz.bettersober.domain.PinHasher
 import foo.pilz.bettersober.privacy.BiometricAuthManager
 import foo.pilz.bettersober.ui.Action
@@ -95,9 +94,8 @@ class MainActivity : FragmentActivity() {
     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     enableEdgeToEdge()
     setContent {
-      val prefs by
-          remember { UserPreferences.observe(this) }
-              .collectAsStateWithLifecycle(initialValue = null)
+      val model: JournalModel = hiltViewModel()
+      val prefs by model.prefs.collectAsStateWithLifecycle()
       prefs?.let { p ->
         SoberTheme(p) {
           val visible = p["pin"].isNullOrEmpty() || p["pin"] == unlockedPin
@@ -108,7 +106,7 @@ class MainActivity : FragmentActivity() {
               Layout(
                   content = {
                     CompositionLocalProvider(LocalJournalVisible provides visible) {
-                      Home(this@MainActivity, p, intent.getStringExtra("route"))
+                      Home(this@MainActivity, p, intent.getStringExtra("route"), model)
                     }
                   }
               ) { children, bounds ->
@@ -172,46 +170,52 @@ val accents =
 
 @Composable
 private fun SoberTheme(p: Map<String, String>, content: @Composable () -> Unit) {
+  val themeMode = p["theme"]
   val dark =
-      when (p["theme"]) {
+      when (themeMode) {
         "Light" -> false
         "Dark",
         "AMOLED" -> true
         else -> isSystemInDarkTheme()
       }
-  val accent = accents[p["accent"]] ?: accents.values.first()
-  val ctx = androidx.compose.ui.platform.LocalContext.current
+  val accentKey = p["accent"]
+  val dynamic = p["dynamic"]
+  val ctx = LocalContext.current
   val colors =
-      when {
-        p["dynamic"] == "On" ->
-            if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        dark ->
-            darkColorScheme(primary = androidx.compose.ui.graphics.lerp(accent, Color.White, .60f))
-        else ->
-            lightColorScheme(
-                primary = accent,
-                surface = Color(0xfffafaf4),
-                surfaceContainerLow = Color(0xffedf2ea),
-            )
+      remember(dark, accentKey, dynamic, themeMode, ctx) {
+        val accent = accents[accentKey] ?: accents.values.first()
+        val base =
+            when {
+              dynamic == "On" ->
+                  if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+              dark ->
+                  darkColorScheme(
+                      primary = androidx.compose.ui.graphics.lerp(accent, Color.White, .60f)
+                  )
+              else ->
+                  lightColorScheme(
+                      primary = accent,
+                      surface = Color(0xfffafaf4),
+                      surfaceContainerLow = Color(0xffedf2ea),
+                  )
+            }
+        if (themeMode == "AMOLED") {
+          base.copy(background = Color.Black, surface = Color.Black)
+        } else base
       }
-  MaterialTheme(
-      colorScheme =
-          if (p["theme"] == "AMOLED") colors.copy(background = Color.Black, surface = Color.Black)
-          else colors
-  ) {
-    Surface(Modifier.fillMaxSize(), content = content)
-  }
+  MaterialTheme(colorScheme = colors) { Surface(Modifier.fillMaxSize(), content = content) }
 }
 
 private val tabs = listOf("Summary", "Milestones", "Calendar", "Workbook", "Settings")
 private val glyphs = listOf("◷", "⚑", "▦", "▤", "⚙")
+private val lazyRoutes = setOf("All trackers", "Milestones", "Calendar", "Workbook")
 
 @Composable
 private fun Home(
     activity: MainActivity,
     prefs: Map<String, String>,
     route: String?,
-    model: JournalModel = hiltViewModel(),
+    model: JournalModel,
 ) {
   val snapshot by model.state.collectAsStateWithLifecycle()
   val data = snapshot ?: return
@@ -225,42 +229,24 @@ private fun Home(
     )
   }
   var page by rememberSaveable {
-    mutableStateOf(if (route in listOf("Pledge", "Review")) route.orEmpty() else "")
+    mutableStateOf(if (route == "Pledge" || route == "Review") route else "")
   }
-  val library = remember { Library(activity) }
-  val j = Journal(activity, rememberCoroutineScope(), model.db, data, prefs, library) { page = it }
-  val onboarding = data.trackers.isEmpty() || page == "New tracker"
+  val scope = rememberCoroutineScope()
+  val openPage = remember<(String) -> Unit> { { page = it } }
+  val j =
+      remember(activity, scope, model.db, data, prefs, model.library, openPage) {
+        Journal(activity, scope, model.db, data, prefs, model.library, openPage)
+      }
+  val onboarding = j.data.trackers.isEmpty() || page == "New tracker"
   BackHandler(LocalJournalVisible.current && page.isNotEmpty()) { page = "" }
   val body: @Composable () -> Unit = {
-    key(tab, page, j.tracker?.id) {
-      Column(
-          Modifier.fillMaxSize()
-              .safeDrawingPadding()
-              .verticalScroll(rememberScrollState())
-              .padding(20.dp),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
-      ) {
-        if (page.isNotEmpty()) Action("‹ Back") { page = "" }
-        if (page == "Restore backup") RestorePage(j)
-        else if (onboarding) Onboard(j)
-        else
-            when (page.ifEmpty { tab }) {
-              "Summary" -> Summary(j)
-              "All trackers" -> Dashboard(j)
-              "Review",
-              "Pledge" -> CheckIn(j, page, java.time.LocalDate.now())
-              "Reset" -> Reset(j)
-              "Reason" -> AddReason(j)
-              "SOS" -> Toolkit(j)
-              "Urge log" -> UrgeForm(j)
-              "Milestones" -> Milestones(j)
-              "Calendar" -> CalendarTab(j)
-              "Workbook" -> Workbook(j, route == "Motivation")
-              "Settings" -> Settings(j)
-            }
-        Spacer(Modifier.height(16.dp))
-      }
-    }
+    HomeBody(
+        j = j,
+        tab = tab,
+        page = page,
+        onboarding = onboarding,
+        showMotivation = route == "Motivation",
+    )
   }
   if (onboarding || page.isNotEmpty()) body()
   else
@@ -278,4 +264,49 @@ private fun Home(
       ) {
         body()
       }
+}
+
+@Composable
+private fun HomeBody(
+    j: Journal,
+    tab: String,
+    page: String,
+    onboarding: Boolean,
+    showMotivation: Boolean,
+) {
+  val activeRoute = page.ifEmpty { tab }
+  key(tab, page, j.tracker?.id) {
+    if (!onboarding && page != "Restore backup" && activeRoute in lazyRoutes) {
+      when (activeRoute) {
+        "All trackers" -> Dashboard(j)
+        "Milestones" -> Milestones(j)
+        "Calendar" -> CalendarTab(j)
+        "Workbook" -> Workbook(j, showMotivation)
+      }
+    } else {
+      Column(
+          Modifier.fillMaxSize()
+              .safeDrawingPadding()
+              .verticalScroll(rememberScrollState())
+              .padding(20.dp),
+          verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        if (page.isNotEmpty()) Action("‹ Back") { j.open("") }
+        if (page == "Restore backup") RestorePage(j)
+        else if (onboarding) Onboard(j)
+        else
+            when (activeRoute) {
+              "Summary" -> Summary(j)
+              "Review",
+              "Pledge" -> CheckIn(j, page, java.time.LocalDate.now())
+              "Reset" -> Reset(j)
+              "Reason" -> AddReason(j)
+              "SOS" -> Toolkit(j)
+              "Urge log" -> UrgeForm(j)
+              "Settings" -> Settings(j)
+            }
+        Spacer(Modifier.height(16.dp))
+      }
+    }
+  }
 }

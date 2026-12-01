@@ -1,8 +1,6 @@
 package foo.pilz.bettersober.ui
 
 import android.content.Context
-import android.graphics.BitmapFactory
-import android.util.Base64
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -12,10 +10,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material3.Card
@@ -29,8 +31,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -38,18 +40,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import foo.pilz.bettersober.data.Library
 import foo.pilz.bettersober.data.LocalPhotoStore
+import foo.pilz.bettersober.data.PhotoBitmapCache
 import foo.pilz.bettersober.data.UserPreferences
 import foo.pilz.bettersober.data.room.AppDatabase
+import foo.pilz.bettersober.data.room.JournalData
 import foo.pilz.bettersober.data.room.Photo
 import foo.pilz.bettersober.data.room.Snapshot
 import foo.pilz.bettersober.data.room.Tracker
 import foo.pilz.bettersober.domain.StreakCalculator
-import foo.pilz.bettersober.domain.Window
 import foo.pilz.bettersober.scheduled.Alarms
 import foo.pilz.bettersober.widget.refreshWidgets
 import java.time.Instant
@@ -61,15 +63,19 @@ import kotlinx.coroutines.withContext
 
 val LocalJournalVisible = androidx.compose.runtime.staticCompositionLocalOf { false }
 
+@Stable
 class Journal(
     val context: Context,
     val scope: CoroutineScope,
     val db: AppDatabase,
-    val data: Snapshot,
+    val journalData: JournalData,
     val prefs: Map<String, String>,
     val library: Library,
     val open: (String) -> Unit,
 ) {
+  val data: Snapshot
+    get() = journalData.snapshot
+
   val tracker =
       data.trackers.firstOrNull { it.id == prefs["selected"] } ?: data.trackers.firstOrNull()
 
@@ -90,7 +96,7 @@ class Journal(
 
   fun setting(key: String, value: String) = change {
     UserPreferences.set(context, key, value)
-    if (key in listOf("pin", "discreet", "selected")) {
+    if (key == "pin" || key == "discreet" || key == "selected") {
       context.getSystemService(android.app.NotificationManager::class.java).cancelAll()
       refreshWidgets(context)
     }
@@ -106,8 +112,22 @@ class Journal(
           t.first,
           t.since,
           now,
-          data.streaks.filter { it.tracker == t.id }.map { Window(it.start, it.end) },
+          journalData.closedSummaryFor(t.id),
       )
+}
+
+@Composable
+fun ScreenLazyColumn(back: (() -> Unit)? = null, content: LazyListScope.() -> Unit) {
+  LazyColumn(
+      Modifier.fillMaxSize().safeDrawingPadding(),
+      contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 36.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    if (back != null) {
+      item(key = "screen_back") { Action("‹ Back", click = back) }
+    }
+    content()
+  }
 }
 
 fun number(value: Double): String = String.format(Locale.getDefault(), "%,.2f", value)
@@ -184,20 +204,36 @@ fun Panel(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 fun Picture(photo: Photo?) {
-  val bitmap =
-      remember(photo) {
-        photo?.let {
-          runCatching {
-                val bytes = Base64.decode(it.jpeg, Base64.DEFAULT)
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                if (bounds.outWidth in 1..1024 && bounds.outHeight in 1..1024)
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-                else null
-              }
-              .getOrNull()
-        }
-      }
+  val cached = remember(photo?.id, photo?.jpeg) { photo?.id?.let(PhotoBitmapCache::get) }
+  var bitmap by remember(photo?.id, photo?.jpeg) { mutableStateOf(cached) }
+  LaunchedEffect(photo?.id, photo?.jpeg) {
+    if (photo == null) {
+      bitmap = null
+    } else if (bitmap == null) {
+      bitmap = withContext(Dispatchers.Default) { PhotoBitmapCache.decode(photo) }
+    }
+  }
+  bitmap?.let {
+    Image(
+        it,
+        "Personal photo",
+        Modifier.fillMaxWidth().height(160.dp),
+        contentScale = ContentScale.Crop,
+    )
+  }
+}
+
+@Composable
+fun StoredPicture(db: AppDatabase, photoId: String) {
+  if (photoId.isEmpty()) return
+  val cached = remember(photoId) { PhotoBitmapCache.get(photoId) }
+  var bitmap by remember(photoId) { mutableStateOf(cached) }
+  LaunchedEffect(db, photoId) {
+    if (bitmap == null) {
+      val photo = withContext(Dispatchers.IO) { db.journal().photoById(photoId) }
+      bitmap = photo?.let { withContext(Dispatchers.Default) { PhotoBitmapCache.decode(it) } }
+    }
+  }
   bitmap?.let {
     Image(
         it,
@@ -224,6 +260,29 @@ fun PhotoField(j: Journal, value: Photo?, change: (Photo?) -> Unit) {
     picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
   }
   if (value != null) Action("Remove photo") { change(null) }
+}
+
+@Composable
+fun StoredPhotoField(
+    j: Journal,
+    photoId: String,
+    pendingPhoto: Photo?,
+    change: (Photo?) -> Unit,
+) {
+  val picker =
+      rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null)
+            j.scope.launch {
+              runCatching { withContext(Dispatchers.IO) { LocalPhotoStore.import(j.context, uri) } }
+                  .onSuccess(change)
+                  .onFailure { j.message("That photo could not be opened.") }
+            }
+      }
+  if (pendingPhoto != null) Picture(pendingPhoto) else StoredPicture(j.db, photoId)
+  Action("Choose photo") {
+    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+  }
+  if (pendingPhoto != null || photoId.isNotEmpty()) Action("Remove photo") { change(null) }
 }
 
 @Composable fun rememberText(initial: String = "") = rememberSaveable { mutableStateOf(initial) }

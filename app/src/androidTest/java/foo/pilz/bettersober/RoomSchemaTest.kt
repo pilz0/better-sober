@@ -26,6 +26,23 @@ class RoomSchemaTest {
       assertEquals(12L, snapshot.trackers.single().since)
       db.restore(snapshot)
       assertEquals(snapshot, db.snapshot())
+      val photo = foo.pilz.bettersober.data.room.Photo(id = "keep-photo", jpeg = "aGVsbG8=")
+      val review =
+          foo.pilz.bettersober.data.room.Review(
+              id = "${row.id}/2026-01-01",
+              tracker = row.id,
+              date = "2026-01-01",
+              difficulty = 2,
+              mood = "Steady",
+              triggers = "",
+              activities = "",
+              notes = "First",
+              photo = photo.id,
+          )
+      db.saveReviewPreservingPhoto(review, photo)
+      db.saveReviewPreservingPhoto(review.copy(notes = "Updated"), null)
+      assertEquals(listOf(photo), db.snapshot().photos)
+      assertEquals("Updated", db.snapshot().reviews.single().notes)
     } finally {
       db.close()
     }

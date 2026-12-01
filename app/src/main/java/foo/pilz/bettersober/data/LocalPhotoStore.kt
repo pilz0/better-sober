@@ -20,11 +20,14 @@ object LocalPhotoStore {
                   (info.size.height / ratio).toInt().coerceAtLeast(1),
               )
           decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+          decoder.memorySizePolicy = ImageDecoder.MEMORY_POLICY_LOW_RAM
         }
     return try {
-      val out = ByteArrayOutputStream()
+      val out = ByteArrayOutputStream(64 * 1024)
       check(bitmap.compress(Bitmap.CompressFormat.JPEG, 82, out))
-      Photo(jpeg = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP))
+      Photo(jpeg = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)).also {
+        PhotoBitmapCache.decode(it)
+      }
     } finally {
       bitmap.recycle()
     }

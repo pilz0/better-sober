@@ -5,32 +5,43 @@ import java.time.LocalDate
 // Four-digit journal dates are representable in both Android calendars and alarm milliseconds.
 private val journalSeconds = 0L..253_402_300_799L
 
+private inline fun <T, K> List<T>.hasUniqueKeys(key: (T) -> K): Boolean {
+  val seen = HashSet<K>(size)
+  for (item in this) {
+    if (!seen.add(key(item))) return false
+  }
+  return true
+}
+
+private fun validRate(rate: Double) = rate.isFinite() && rate >= 0
+
 fun Snapshot.validate() {
   require(version == 1)
-  require(trackers.distinctBy { it.id }.size == trackers.size)
-  require(streaks.distinctBy { it.id }.size == streaks.size)
-  require(reasons.distinctBy { it.id }.size == reasons.size)
-  require(photos.distinctBy { it.id }.size == photos.size)
-  require(reviews.distinctBy { it.id }.size == reviews.size)
-  require(pledges.distinctBy { it.id }.size == pledges.size)
-  require(urges.distinctBy { it.id }.size == urges.size)
-  require(goals.distinctBy { it.id }.size == goals.size)
-  require(symptoms.distinctBy { it.id }.size == symptoms.size)
-  require(answers.distinctBy { it.id }.size == answers.size)
-  require(quotes.distinctBy { it.id }.size == quotes.size)
-  require(reviews.distinctBy { it.tracker to it.date }.size == reviews.size)
-  require(pledges.distinctBy { it.tracker to it.date }.size == pledges.size)
+  require(trackers.hasUniqueKeys { it.id })
+  require(streaks.hasUniqueKeys { it.id })
+  require(reasons.hasUniqueKeys { it.id })
+  require(photos.hasUniqueKeys { it.id })
+  require(reviews.hasUniqueKeys { it.id })
+  require(pledges.hasUniqueKeys { it.id })
+  require(urges.hasUniqueKeys { it.id })
+  require(goals.hasUniqueKeys { it.id })
+  require(symptoms.hasUniqueKeys { it.id })
+  require(answers.hasUniqueKeys { it.id })
+  require(quotes.hasUniqueKeys { it.id })
+  require(reviews.hasUniqueKeys { it.tracker to it.date })
+  require(pledges.hasUniqueKeys { it.tracker to it.date })
   require(photos.all { it.id.isNotBlank() && it.jpeg.length <= 1_800_000 })
   val parents = trackers.associateBy { it.id }
-  val images = photos.map { it.id }.toSet()
+  val images = photos.mapTo(HashSet(photos.size)) { it.id }
   require(
       trackers.all {
         it.name.isNotBlank() &&
             it.since in journalSeconds &&
             it.first in 0..it.since &&
-            listOf(it.money, it.minutes, it.calories, it.units).all { rate ->
-              rate.isFinite() && rate >= 0
-            }
+            validRate(it.money) &&
+            validRate(it.minutes) &&
+            validRate(it.calories) &&
+            validRate(it.units)
       }
   )
   require(streaks.all { it.tracker in parents })
@@ -42,10 +53,13 @@ fun Snapshot.validate() {
   require(symptoms.all { it.tracker in parents })
   require(reasons.all { it.photo.isEmpty() || it.photo in images })
   require(reviews.all { it.difficulty in 1..5 && (it.photo.isEmpty() || it.photo in images) })
-  (reviews.map { it.date } + pledges.map { it.date }).forEach { LocalDate.parse(it) }
+  reviews.forEach { LocalDate.parse(it.date) }
+  pledges.forEach { LocalDate.parse(it.date) }
   require(urges.all { it.at in journalSeconds && it.intensity in 1..10 && it.minutes >= 0 })
   require(
-      goals.all { it.kind in setOf("Time", "Savings") && it.target.isFinite() && it.target > 0 }
+      goals.all {
+        (it.kind == "Time" || it.kind == "Savings") && it.target.isFinite() && it.target > 0
+      }
   )
   streaks
       .groupBy { it.tracker }

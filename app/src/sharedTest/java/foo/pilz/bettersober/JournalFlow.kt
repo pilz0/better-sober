@@ -1,49 +1,43 @@
 package foo.pilz.bettersober
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.AnnotatedString
 
 fun exerciseJournal(rule: ComposeContentTestRule) {
   fun press(label: String) {
     rule.onNodeWithText(label).performScrollTo().performClick()
   }
-  rule.waitUntil(15_000) {
+  fun enter(label: String, text: String) {
     rule
-        .onAllNodes(androidx.compose.ui.test.hasText("Tracker name"))
-        .fetchSemanticsNodes()
-        .isNotEmpty()
+        .onNode(hasText(label) and hasSetTextAction() and isEnabled())
+        .performScrollTo()
+        .performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString(text)) }
   }
-  rule.onNodeWithText("Tracker name").performTextInput("Evening routine")
+  fun waitFor(text: String) {
+    rule.waitUntil(15_000) { rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+  }
+  waitFor("Tracker name")
+  enter("Tracker name", "Evening routine")
   press("Continue")
   press("Continue")
   press("Continue")
-  rule.onNodeWithText("A reason to come back to (optional)").performTextInput("Restful mornings")
+  enter("A reason to come back to (optional)", "Restful mornings")
   press("Create tracker")
-  rule.waitUntil(15_000) {
-    rule
-        .onAllNodes(androidx.compose.ui.test.hasText("Morning pledge"))
-        .fetchSemanticsNodes()
-        .isNotEmpty()
-  }
+  waitFor("Morning pledge")
   press("Morning pledge")
   press("Make my pledge")
-  rule.waitUntil(15_000) {
-    rule
-        .onAllNodes(androidx.compose.ui.test.hasText("You made your pledge for today."))
-        .fetchSemanticsNodes()
-        .isNotEmpty()
-  }
+  waitFor("You made your pledge for today.")
   press("‹ Back")
   press("Log an urge")
-  rule.onNodeWithText("Triggers (comma separated)").performScrollTo().performTextInput("work")
+  enter("Triggers (comma separated)", "work")
   press("Save urge")
-  rule.waitUntil(15_000) {
-    rule
-        .onAllNodes(androidx.compose.ui.test.hasText("All trackers"))
-        .fetchSemanticsNodes()
-        .isNotEmpty()
-  }
+  waitFor("All trackers")
 }
