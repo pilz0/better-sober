@@ -45,6 +45,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import foo.pilz.bettersober.data.PhotoBitmapCache
+import foo.pilz.bettersober.data.UserPreferences
+import foo.pilz.bettersober.domain.PinGuard
 import foo.pilz.bettersober.domain.PinHasher
 import foo.pilz.bettersober.privacy.BiometricAuthManager
 import foo.pilz.bettersober.ui.Action
@@ -86,6 +89,7 @@ class MainActivity : FragmentActivity() {
   override fun onStop() {
     lockGeneration++
     unlockedPin = null
+    PhotoBitmapCache.clear()
     super.onStop()
   }
 
@@ -126,6 +130,7 @@ class MainActivity : FragmentActivity() {
 private fun Unlock(activity: MainActivity, prefs: Map<String, String>) {
   var pin by remember { mutableStateOf("") }
   var status by remember { mutableStateOf("") }
+  var busy by remember { mutableStateOf(false) }
   val scope = rememberCoroutineScope()
   Column(
       Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
@@ -133,25 +138,49 @@ private fun Unlock(activity: MainActivity, prefs: Map<String, String>) {
   ) {
     Heading("Private journal")
     Field("PIN", pin, { pin = it }, true)
-    Action("Unlock", pin.isNotEmpty()) {
+    Action("Unlock", pin.isNotEmpty() && !busy) {
       val unlock = activity.beginUnlock(prefs.getValue("pin"))
       val entered = pin.toCharArray()
-      scope.launch {
-        val match =
-            withContext(Dispatchers.Default) {
-              try {
-                PinHasher.verify(entered, prefs["pin"].orEmpty())
-              } finally {
-                entered.fill('0')
-              }
-            }
+      val wait = PinGuard.remainingSeconds(prefs, System.currentTimeMillis())
+      if (wait > 0) {
+        entered.fill('0')
         pin = ""
-        if (match) unlock() else status = "Check your PIN and try again."
+        status = "Too many attempts. Try again in ${wait}s."
+        return@Action
+      }
+      busy = true
+      scope.launch {
+        try {
+          val match =
+              withContext(Dispatchers.Default) {
+                try {
+                  PinHasher.verify(entered, prefs["pin"].orEmpty())
+                } finally {
+                  entered.fill('0')
+                }
+              }
+          val nextWait = UserPreferences.recordPinAttempt(activity, match)
+          pin = ""
+          if (match) unlock()
+          else
+              status =
+                  if (nextWait > 0) "Too many attempts. Try again in ${nextWait}s."
+                  else "Check your PIN and try again."
+        } finally {
+          busy = false
+        }
       }
     }
     if (prefs["biometric"] == "On")
         Action("Use biometrics") {
-          BiometricAuthManager.authenticate(activity, activity.beginUnlock(prefs.getValue("pin"))) {
+          val unlock = activity.beginUnlock(prefs.getValue("pin"))
+          BiometricAuthManager.authenticate(
+              activity,
+              {
+                scope.launch { UserPreferences.recordPinAttempt(activity, true) }
+                unlock()
+              },
+          ) {
             status = it
           }
         }

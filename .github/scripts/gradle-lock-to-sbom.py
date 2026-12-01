@@ -53,16 +53,34 @@ def _select_primary_hash(artifacts: dict[str, Any]) -> str | None:
     return None
 
 
+def _has_non_metadata_artifact(artifacts: Any) -> bool:
+    if not isinstance(artifacts, dict):
+        return False
+    return any(not name.endswith((".pom", ".module")) for name in artifacts.keys())
+
+
 def lock_data_to_sbom(lock_data: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(lock_data, dict):
         raise ValueError("Expected top-level JSON object in gradle.lock")
 
-    components: list[dict[str, Any]] = []
+    parsed_coords: list[tuple[str, str, str, str]] = []
+    binary_backed_modules: set[tuple[str, str]] = set()
     for coord in sorted(lock_data.keys()):
         parts = coord.rsplit(":", 2)
         if len(parts) != 3 or any(not part for part in parts):
             raise ValueError(f"Invalid Maven coordinate in gradle.lock: {coord!r}")
         group, name, version = parts
+        parsed_coords.append((coord, group, name, version))
+        if _has_non_metadata_artifact(lock_data.get(coord, {})):
+            binary_backed_modules.add((group, name))
+
+    components: list[dict[str, Any]] = []
+    for coord, group, name, version in parsed_coords:
+        artifacts = lock_data.get(coord, {})
+        # Skip conflict-evicted metadata-only entries (.pom/.module) when a resolved
+        # binary artifact exists for another version of the same Maven module.
+        if (group, name) in binary_backed_modules and not _has_non_metadata_artifact(artifacts):
+            continue
         purl = (
             "pkg:maven/"
             f"{quote(group, safe='.-_')}/"
@@ -77,7 +95,7 @@ def lock_data_to_sbom(lock_data: dict[str, Any]) -> dict[str, Any]:
             "purl": purl,
             "bom-ref": purl,
         }
-        sha256_hex = _select_primary_hash(lock_data.get(coord, {}))
+        sha256_hex = _select_primary_hash(artifacts)
         if sha256_hex is not None:
             component["hashes"] = [{"alg": "SHA-256", "content": sha256_hex}]
         components.append(component)
@@ -136,6 +154,32 @@ class _SbomSelfTest(unittest.TestCase):
             self.assertEqual(sbom["components"][0]["purl"], "pkg:maven/foo.bar/baz@1.0")
         with self.assertRaises(ValueError):
             lock_data_to_sbom({"missing_version": {}})
+
+    def test_skips_evicted_metadata_only_version_and_keeps_standalone_metadata(self) -> None:
+        digest = bytes(range(32))
+        b64_hash = "sha256-" + base64.b64encode(digest).decode("ascii")
+        sample = {
+            "org.example:plugin:1.0.0": {
+                "plugin-1.0.0.module": {"hash": b64_hash},
+                "plugin-1.0.0.pom": {"hash": b64_hash},
+            },
+            "org.example:plugin:2.0.0": {
+                "plugin-2.0.0.jar": {"hash": b64_hash},
+                "plugin-2.0.0.module": {"hash": b64_hash},
+            },
+            "org.example:umbrella:3.0.0": {
+                "umbrella-3.0.0.module": {"hash": b64_hash},
+                "umbrella-3.0.0.pom": {"hash": b64_hash},
+            },
+        }
+        sbom = lock_data_to_sbom(sample)
+        self.assertEqual(
+            [c["purl"] for c in sbom["components"]],
+            [
+                "pkg:maven/org.example/plugin@2.0.0",
+                "pkg:maven/org.example/umbrella@3.0.0",
+            ],
+        )
 
 
 def main(argv: list[str] | None = None) -> int:

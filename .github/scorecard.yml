@@ -1,0 +1,21 @@
+annotations:
+  - checks:
+      - binary-artifacts
+    reasons:
+      - reason: remediated # gradle/wrapper/gradle-wrapper.jar is required for Gradle wrapper bootstrap and is SHA-256 verified by invariants.py and gradle/actions/wrapper-validation.
+  - checks:
+      - branch-protection
+    reasons:
+      - reason: not-applicable # main protects against force-pushes, deletions, and failed CI; 2-reviewer Tier 4 branch protection is not applicable to a single-maintainer repository.
+  - checks:
+      - code-review
+    reasons:
+      - reason: not-applicable # Single-maintainer repository where GitHub prohibits self-approval; Copilot automated review ruleset is active.
+  - checks:
+      - maintained
+    reasons:
+      - reason: not-applicable # Repository was created less than 90 days ago; Scorecard requires >90 days of age to score above 0.
+  - checks:
+      - cii-best-practices
+    reasons:
+      - reason: not-applicable # External bestpractices.dev portal badge requires manual account registration.

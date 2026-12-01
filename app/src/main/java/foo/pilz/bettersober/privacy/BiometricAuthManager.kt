@@ -42,6 +42,13 @@ object BiometricAuthManager {
     }
   }
 
+  fun unenroll() {
+    runCatching {
+      val keys = KeyStore.getInstance(STORE).apply { load(null) }
+      if (keys.containsAlias(ALIAS)) keys.deleteEntry(ALIAS)
+    }
+  }
+
   fun authenticate(activity: FragmentActivity, success: () -> Unit, error: (String) -> Unit) {
     val cipher =
         runCatching {

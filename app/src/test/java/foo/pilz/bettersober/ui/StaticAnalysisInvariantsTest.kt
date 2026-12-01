@@ -1,6 +1,7 @@
 package foo.pilz.bettersober.ui
 
 import java.io.File
+import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,7 +11,14 @@ import org.w3c.dom.Element
 class StaticAnalysisInvariantsTest {
   @Test
   fun manifestAndNetworkConfigKeepDataOffline() {
-    val parser = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+    val factory =
+        DocumentBuilderFactory.newInstance().apply {
+          setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
+          setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+          isXIncludeAware = false
+          isExpandEntityReferences = false
+        }
+    val parser = factory.newDocumentBuilder()
     val manifest = parser.parse(File("src/main/AndroidManifest.xml"))
     val app = manifest.getElementsByTagName("application").item(0) as Element
     assertEquals("false", app.getAttribute("android:allowBackup"))

@@ -71,6 +71,7 @@ object BackupCrypto {
   }
 
   fun decrypt(input: ByteArray, password: CharArray): ByteArray {
+    require(password.isNotEmpty()) { "Enter the backup password." }
     require(input.size >= 48 && headerMatches(input))
     val key = derive(password, input.copyOfRange(4, 20))
     val iv = input.copyOfRange(20, 32)
@@ -90,5 +91,36 @@ object BackupCrypto {
       if (input[i] != header[i]) return false
     }
     return true
+  }
+}
+
+object PinGuard {
+  const val MAX_COOLDOWN_MS = 300_000L
+
+  fun cooldownMillis(failures: Int): Long =
+      when {
+        failures < 5 -> 0L
+        failures == 5 -> 5_000L
+        failures == 6 -> 15_000L
+        failures == 7 -> 30_000L
+        failures == 8 -> 60_000L
+        else -> MAX_COOLDOWN_MS
+      }
+
+  fun remainingSeconds(prefs: Map<String, String>, nowMillis: Long): Long {
+    val rawUntil = prefs["pin_until"]?.toLongOrNull() ?: 0L
+    val effectiveUntil = minOf(rawUntil, nowMillis + MAX_COOLDOWN_MS)
+    return if (effectiveUntil > nowMillis) (effectiveUntil - nowMillis + 999L) / 1000L else 0L
+  }
+
+  fun recordOutcome(
+      prefs: Map<String, String>,
+      matched: Boolean,
+      nowMillis: Long,
+  ): Pair<Int, Long> {
+    if (matched) return 0 to 0L
+    val failures = (prefs["pin_failures"]?.toIntOrNull() ?: 0).coerceAtLeast(0) + 1
+    val wait = cooldownMillis(failures)
+    return failures to if (wait > 0L) nowMillis + wait else 0L
   }
 }

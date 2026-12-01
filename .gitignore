@@ -7,3 +7,4 @@ local.properties
 *.jks
 *.keystore
 result
+gradle/gradle-daemon-jvm.properties

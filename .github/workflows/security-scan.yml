@@ -42,7 +42,7 @@ jobs:
             extra-allowed-uris = http:// https://
 
       - name: Scan git history with gitleaks
-        run: nix shell nixpkgs#gitleaks -c gitleaks git --no-banner --redact --exit-code 1
+        run: nix shell --inputs-from . nixpkgs#gitleaks -c gitleaks git --no-banner --redact --exit-code 1
 
   sbom-osv:
     name: Dependency SBOM & OSV Scan
@@ -77,10 +77,12 @@ jobs:
           path: sbom.cdx.json
           if-no-files-found: error
 
-      - name: Scan CycloneDX SBOM with osv-scanner
+      - id: osv
+        name: Scan CycloneDX SBOM with osv-scanner
         run: |
           status=0
-          nix shell nixpkgs#osv-scanner -c osv-scanner scan source --sbom=sbom.cdx.json --format sarif --output osv.sarif || status=$?
+          nix shell --inputs-from . nixpkgs#osv-scanner -c osv-scanner scan source -L sbom.cdx.json --format sarif --output-file osv.sarif || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
           case "$status" in
             0) echo "OSV found no vulnerabilities." ;;
             1) echo "::warning::OSV reported dependency vulnerabilities. See the SARIF results." ;;
@@ -95,3 +97,13 @@ jobs:
         with:
           sarif_file: osv.sarif
           category: osv-scanner
+
+      - name: Enforce zero OSV vulnerabilities
+        if: always() && steps.osv.outputs.status != ''
+        env:
+          OSV_STATUS: ${{ steps.osv.outputs.status }}
+        run: |
+          if [ "$OSV_STATUS" -ne 0 ]; then
+            echo "::error::OSV scan reported vulnerabilities (exit status $OSV_STATUS)."
+            exit 1
+          fi

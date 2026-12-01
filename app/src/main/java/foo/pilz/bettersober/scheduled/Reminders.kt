@@ -50,7 +50,10 @@ object Alarms {
                 }
               }
               .minOrNull() ?: return
-        } else ReminderSchedule.next(now, LocalTime.parse(time), ZoneId.systemDefault())
+        } else {
+          val parsed = parseReminderTime(time) ?: return
+          ReminderSchedule.next(now, parsed, ZoneId.systemDefault())
+        }
     alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.toEpochMilli(), sender)
   }
 
@@ -88,6 +91,9 @@ object Alarms {
     manager.notify(reminderKinds.indexOf(kind), note.build())
   }
 }
+
+internal fun parseReminderTime(value: String): LocalTime? =
+    runCatching { LocalTime.parse(value) }.getOrNull()
 
 internal fun remindersToSchedule(action: String?): List<String> =
     when (action) {

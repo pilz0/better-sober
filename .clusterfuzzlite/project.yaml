@@ -1,0 +1,7 @@
+homepage: "https://github.com/pilz0/better-sober"
+language: jvm
+main_repo: "https://github.com/pilz0/better-sober"
+fuzzing_engines:
+  - libfuzzer
+sanitizers:
+  - address

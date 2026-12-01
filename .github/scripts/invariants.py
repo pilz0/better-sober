@@ -1,4 +1,5 @@
 """Validate the offline catalog, exported Room schema and Android privacy settings."""
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -23,11 +24,15 @@ def data():
 
 
 def schema():
-    db = read("app/schemas/foo.pilz.bettersober.data.room.AppDatabase/1.json")["database"]
-    assert db["version"] == 1
-    assert {e["tableName"] for e in db["entities"]} == set(
+    expected = set(
         "Tracker Streak Review Urge Pledge Reason Photo Symptom Goal Answer Quote".split()
     )
+    for version in (1, 2):
+        db = read(f"app/schemas/foo.pilz.bettersober.data.room.AppDatabase/{version}.json")[
+            "database"
+        ]
+        assert db["version"] == version
+        assert {e["tableName"] for e in db["entities"]} == expected
 
 
 def manifest():
@@ -44,8 +49,25 @@ def manifest():
     assert network.find("base-config").get("cleartextTrafficPermitted") == "false"
 
 
+def wrapper():
+    jar = Path("gradle/wrapper/gradle-wrapper.jar").read_bytes()
+    digest = hashlib.sha256(jar).hexdigest()
+    assert digest == "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8", (
+        f"Unexpected gradle-wrapper.jar SHA-256: {digest}"
+    )
+    props = Path("gradle/wrapper/gradle-wrapper.properties").read_text(encoding="utf-8")
+    entries = dict(
+        line.split("=", 1)
+        for line in props.splitlines()
+        if line.strip() and not line.strip().startswith("#") and "=" in line
+    )
+    assert entries.get("validateDistributionUrl") == "true"
+    sha = entries.get("distributionSha256Sum", "")
+    assert len(sha) == 64 and all(c in "0123456789abcdef" for c in sha)
+
+
 if __name__ == "__main__":
-    checks = {"data": data, "schema": schema, "manifest": manifest}
+    checks = {"data": data, "schema": schema, "manifest": manifest, "wrapper": wrapper}
     for name in sys.argv[1:] or checks:
         checks[name]()
         print(f"{name} passed")

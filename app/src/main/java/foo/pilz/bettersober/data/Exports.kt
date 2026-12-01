@@ -5,7 +5,6 @@ import android.graphics.pdf.PdfDocument
 import foo.pilz.bettersober.data.room.Snapshot
 import foo.pilz.bettersober.domain.DAY
 import foo.pilz.bettersober.domain.SavingsCalculator
-import java.io.BufferedWriter
 import java.io.OutputStream
 import java.time.Instant
 import java.util.Locale
@@ -56,24 +55,31 @@ object Exports {
     }
   }
 
-  private fun needsFormulaPrefix(raw: String): Boolean {
-    for (i in 0 until raw.length) {
-      val ch = raw[i]
+  private fun normalizeCsvInput(raw: String): String =
+      raw.replace("\r\n", " ").replace('\r', ' ').replace('\n', ' ')
+
+  private fun needsFormulaPrefix(normalized: String): Boolean {
+    if (normalized.startsWith('\t')) return true
+    for (ch in normalized) {
       if (ch > ' ') {
-        return ch == '=' || ch == '+' || ch == '-' || ch == '@'
+        return ch == '=' || ch == '+' || ch == '-' || ch == '@' || ch == '|'
       }
     }
     return false
   }
 
-  private fun writeCsvCell(writer: BufferedWriter, raw: String) {
+  private fun writeCsvCell(writer: Appendable, raw: String) {
+    val normalized = normalizeCsvInput(raw)
     writer.append('"')
-    if (needsFormulaPrefix(raw)) writer.append('\'')
-    for (ch in raw) {
-      if (ch == '"') writer.write("\"\"") else writer.append(ch)
+    if (needsFormulaPrefix(normalized)) writer.append('\'')
+    for (ch in normalized) {
+      if (ch == '"') writer.append("\"\"") else writer.append(ch)
     }
     writer.append('"')
   }
+
+  internal fun csvCell(raw: String): String =
+      StringBuilder(raw.length + 4).also { writeCsvCell(it, raw) }.toString()
 
   fun csv(data: Snapshot, output: OutputStream) {
     output.bufferedWriter(Charsets.UTF_8).use { writer ->

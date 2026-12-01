@@ -2,6 +2,7 @@ package foo.pilz.bettersober.ui
 
 import android.Manifest
 import android.app.NotificationManager
+import android.content.ContentResolver
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,6 +20,7 @@ import foo.pilz.bettersober.data.Backup
 import foo.pilz.bettersober.data.Exports
 import foo.pilz.bettersober.data.UserPreferences
 import foo.pilz.bettersober.data.room.Snapshot
+import foo.pilz.bettersober.domain.PinGuard
 import foo.pilz.bettersober.domain.PinHasher
 import foo.pilz.bettersober.privacy.BiometricAuthManager
 import foo.pilz.bettersober.scheduled.Alarms
@@ -52,17 +54,30 @@ private fun PrivacySettings(j: Journal) {
   if (locked) {
     Field("Current PIN", pin, { pin = it }, true)
     Action("Disable lock", pin.length >= 6) {
+      val entered = pin.toCharArray()
       j.change(done = { pin = "" }) {
-        require(PinHasher.verify(pin.toCharArray(), j.prefs["pin"].orEmpty())) { "Incorrect PIN." }
-        UserPreferences.set(j.context, "biometric", "Off")
-        UserPreferences.set(j.context, "pin", "")
-        refreshWidgets(j.context)
+        try {
+          val wait = PinGuard.remainingSeconds(j.prefs, System.currentTimeMillis())
+          require(wait == 0L) { "Too many attempts. Try again in ${wait}s." }
+          val matched = PinHasher.verify(entered, j.prefs["pin"].orEmpty())
+          val nextWait = UserPreferences.recordPinAttempt(j.context, matched)
+          require(matched) {
+            if (nextWait > 0) "Too many attempts. Try again in ${nextWait}s." else "Incorrect PIN."
+          }
+          BiometricAuthManager.unenroll()
+          UserPreferences.set(j.context, "biometric", "Off")
+          UserPreferences.set(j.context, "pin", "")
+          refreshWidgets(j.context)
+        } finally {
+          entered.fill('0')
+        }
       }
     }
     Choice("Biometric unlock", j.prefs["biometric"] ?: "Off", listOf("Off", "On")) {
       val selected = it
       j.change {
         if (selected == "On") BiometricAuthManager.enroll(j.context)
+        else BiometricAuthManager.unenroll()
         UserPreferences.set(j.context, "biometric", selected)
       }
     }
@@ -81,6 +96,7 @@ private fun PrivacySettings(j: Journal) {
             }
         pin = ""
         repeat = ""
+        UserPreferences.recordPinAttempt(j.context, true)
         UserPreferences.set(j.context, "pin", hash)
         j.context.getSystemService(NotificationManager::class.java).cancelAll()
         refreshWidgets(j.context)
@@ -160,11 +176,21 @@ private fun Files(j: Journal) {
                 }
             ) {
               val data = j.db.snapshot()
+              require(uri.scheme == ContentResolver.SCHEME_CONTENT) {
+                "Unsupported file location."
+              }
               requireNotNull(j.context.contentResolver.openOutputStream(uri, "wt")).use { out ->
                 when (format) {
                   "CSV" -> Exports.csv(data, out)
                   "A4 PDF" -> Exports.pdf(data, out)
-                  "Encrypted ZIP" -> Backup.writeEncrypted(data, password.toCharArray(), out)
+                  "Encrypted ZIP" -> {
+                    val chars = password.toCharArray()
+                    try {
+                      Backup.writeEncrypted(data, chars, out)
+                    } finally {
+                      chars.fill('\u0000')
+                    }
+                  }
                   "Plain ZIP" -> Backup.writePlain(data, out)
                   else -> error("Unknown export format.")
                 }
@@ -193,9 +219,17 @@ private fun RestoreBackup(j: Journal, pass: String, clearPassword: () -> Unit) {
       rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null)
             j.change {
+              require(uri.scheme == ContentResolver.SCHEME_CONTENT) {
+                "Unsupported file location."
+              }
+              val chars = pass.toCharArray()
               val result =
-                  requireNotNull(j.context.contentResolver.openInputStream(uri)).use {
-                    Backup.read(it, pass.toCharArray(), j.context.cacheDir)
+                  try {
+                    requireNotNull(j.context.contentResolver.openInputStream(uri)).use {
+                      Backup.read(it, chars, j.context.cacheDir)
+                    }
+                  } finally {
+                    chars.fill('\u0000')
                   }
               pending = result
             }

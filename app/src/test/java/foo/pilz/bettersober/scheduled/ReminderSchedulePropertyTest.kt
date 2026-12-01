@@ -22,6 +22,14 @@ class ReminderSchedulePropertyTest {
   }
 
   @Test
+  fun malformedReminderTimesReturnNullInsteadOfThrowing() {
+    assertEquals(LocalTime.of(8, 30), parseReminderTime("08:30"))
+    listOf("", "Off", "25:99", "not-a-time").forEach {
+      org.junit.Assert.assertNull(parseReminderTime(it))
+    }
+  }
+
+  @Test
   fun nextIsAlwaysFutureIncludingDstTransitions() {
     for (zone in listOf("Europe/Berlin", "America/New_York", "Asia/Tokyo")) {
       var now = Instant.parse("2026-01-01T00:00:00Z")
